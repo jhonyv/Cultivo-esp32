@@ -1,7 +1,7 @@
 """Cajas para imprimir en 3D: caja de control (ESP32), cajita de sensores de cada carpa y placa
 para el keystone de la caja de potencia.
 
-Genera los STL en cases/stl/. Requiere:  pip install manifold3d trimesh numpy matplotlib
+Genera los STL en cases/stl/. Requiere:  pip install "manifold3d<4" trimesh numpy matplotlib
 Uso:  python cases/build.py
 Todas las medidas están en mm; las de arriba de cada caja se pueden tocar sin romper nada.
 """
@@ -221,6 +221,92 @@ def keystone_plate():
     return p
 
 
+# ---------- bases para apoyar placas dentro de una caja estanca ----------
+# Bandeja con 4 esquinas en L (y apoyos al medio si se piden) que levantan la placa del piso y la traban
+# con una pestañita. La placa entra a presión desde arriba. Se atornilla a la caja (o se pega con cinta
+# doble faz) por las orejas de los extremos. No usa los agujeros de la placa, así sirve aunque no estén
+# donde uno espera.
+BOARD_FIT = 0.3     # juego por lado entre placa y esquinas (0,6 mm en total en cada medida)
+BOARD_T = 1.6       # espesor del PCB
+BASE_PLATE = 2.0    # espesor del piso de la base
+CORNER_WALL = 2.0   # espesor de las esquinas en L
+SNAP = 0.4          # pestañita que traba la placa; 0 = sin traba (queda apoyada nomás)
+EAR_HOLE = 3.4      # agujero de las orejas (tornillo M3 o autorroscante de 3,5)
+
+# Módulo de 6 relés: 103,5 x 52,5 mm. 5 mm abajo alcanza para las soldaduras.
+RELAY6_L, RELAY6_W = 103.5, 52.5
+RELAY6_UNDER = 5.0
+RELAY6_LEDGE = 2.0  # cuánto se mete el apoyo bajo el borde de la placa
+RELAY6_MID = True   # apoyos al medio de los lados largos (que no se hunda al ajustar las borneras)
+
+# ESP32 (NodeMCU-32S y similares): 26 x 48 mm. Los pines van para abajo, por eso queda alta: 16 mm deja
+# enchufar cables Dupont hembra desde abajo y sacarlos por los costados. Si soldás los cables, bajala a 10.
+ESP_L, ESP_W = 48.0, 26.0
+ESP_UNDER = 16.0
+ESP_LEDGE = 1.2     # angosto: en las esquinas los pines están cerca del borde
+
+
+def _snap_lip(length, z0, z1):
+    """Prisma triangular a lo largo de x, sobresale SNAP hacia +y en z0 y nada en z1 (rampa para entrar)."""
+    a = box(0, 0, z0, length, SNAP, z0 + 0.01)
+    b = box(0, 0, z1 - 0.01, length, 0.01, z1)
+    return Manifold.batch_hull([a, b])
+
+
+def _bracket(c, under, ledge, top):
+    """Esquina en L con la placa en +x +y desde el origen. c = largo de cada brazo."""
+    w = CORNER_WALL
+    m = box(-w, -w, 0, c, c, top)
+    m -= box(0, 0, under, c + 1, c + 1, top + 1)
+    m -= box(ledge, ledge, -1, c + 1, c + 1, under)
+    if SNAP > 0:
+        z0 = under + BOARD_T + 0.15
+        m += _snap_lip(c, z0, top)
+        m += _snap_lip(c, z0, top).mirror([1, 0, 0]).rotate([0, 0, 90]).mirror([0, 1, 0]).mirror([1, 0, 0])
+    return m
+
+
+def _side_post(c, under, ledge, top):
+    """Apoyo en T a la mitad de un lado (pared en y<0, placa en y>0), centrado en x=0."""
+    w = CORNER_WALL
+    m = box(-c / 2, -w, 0, c / 2, ledge, under) + box(-c / 2, -w, 0, c / 2, 0, top)
+    if SNAP > 0:
+        m += _snap_lip(c, under + BOARD_T + 0.15, top).translate([-c / 2, 0, 0])
+    return m
+
+
+def board_base(L, W, under, ledge, mid=False, corner=8.0, ear=10.0):
+    """Base para una placa de L x W (L = lado largo, en x). Interior desde (0,0); el piso va bajo z=0."""
+    f = BOARD_FIT
+    Li, Wi = L + 2 * f, W + 2 * f
+    w = CORNER_WALL
+    top = under + BOARD_T + 1.6
+    b = box(-w - ear, -w, -BASE_PLATE, Li + w + ear, Wi + w, 0)
+    # alivianado del piso, deja un marco de 8 mm
+    if Li > 30 and Wi > 30:
+        b -= box(8, 8, -BASE_PLATE - 1, Li - 8, Wi - 8, 1)
+    br = _bracket(corner, under, ledge, top)
+    b += br
+    b += br.mirror([1, 0, 0]).translate([Li, 0, 0])
+    b += br.mirror([0, 1, 0]).translate([0, Wi, 0])
+    b += br.mirror([1, 0, 0]).mirror([0, 1, 0]).translate([Li, Wi, 0])
+    if mid:
+        sp = _side_post(corner, under, ledge, top)
+        b += sp.translate([Li / 2, 0, 0])
+        b += sp.mirror([0, 1, 0]).translate([Li / 2, Wi, 0])
+    for x in [-w - ear / 2, Li + w + ear / 2]:
+        b -= cyl_z(x, Wi / 2, -BASE_PLATE - 1, 1, EAR_HOLE)
+    return b
+
+
+def relay6_base():
+    return board_base(RELAY6_L, RELAY6_W, RELAY6_UNDER, RELAY6_LEDGE, mid=RELAY6_MID)
+
+
+def esp32_base():
+    return board_base(ESP_L, ESP_W, ESP_UNDER, ESP_LEDGE, corner=6.0)
+
+
 def save(m, name):
     mesh = m.to_mesh()
     tm = trimesh.Trimesh(vertices=np.asarray(mesh.vert_properties)[:, :3], faces=np.asarray(mesh.tri_verts))
@@ -238,5 +324,7 @@ if __name__ == "__main__":
     save(lid(CX, CY, "CULTIVO", 12), "caja-control-tapa.stl")
     save(tent_box(), "cajita-carpa.stl")
     save(lid(TX, TY), "cajita-carpa-tapa.stl")
+    save(relay6_base(), "base-reles-6.stl")
+    save(esp32_base(), "base-esp32.stl")
     if RELAY_LINK == "rj45":
         save(keystone_plate(), "placa-keystone.stl")
