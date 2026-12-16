@@ -221,6 +221,41 @@ def keystone_plate():
     return p
 
 
+# ---------- tapas para pasar una ficha UTP por un agujero redondo de la caja estanca ----------
+# Un tapón que entra en el agujero (un poco más chico) con un labio exterior que apoya en la pared.
+# Se pega con silicona por abajo del labio. Se imprime con el labio en la cama, sin soportes.
+#   tapa-utp.stl:          calado a la medida de la ficha (20 x 14,5 + juego); la ficha queda a presión
+#                          y se sella con silicona.
+#   tapa-utp-keystone.stl: calado de panel estándar para que un keystone RJ45 trabe solo (panel de 2 mm
+#                          con un hueco atrás para el cuerpo del keystone).
+GROMMET_HOLE = 27.5     # agujero de la caja
+GROMMET_FIT = 0.25      # juego por lado: el tapón queda de 27,0 mm
+GROMMET_PLUG_H = 2.5    # largo del tapón que entra en el agujero (más o menos el espesor de la pared)
+GROMMET_LIP_D = 34.0    # diámetro del labio exterior
+GROMMET_LIP_T = 2.0     # espesor del labio
+UTP_JACK = (14.5, 20.0)  # ficha medida: ancho x alto
+UTP_JACK_FIT = 0.15     # juego por lado del calado (subilo a 0,25 si no entra)
+KEYSTONE_BODY = (16.6, 22.0)  # hueco atrás del panel para el cuerpo y la traba del keystone
+
+
+def utp_grommet(keystone=False):
+    plug_d = GROMMET_HOLE - 2 * GROMMET_FIT
+    top = GROMMET_LIP_T + GROMMET_PLUG_H
+    g = cyl_z(0, 0, 0, GROMMET_LIP_T, GROMMET_LIP_D) + cyl_z(0, 0, 0, top, plug_d)
+    # chaflán de 0,6 mm en la punta del tapón para que entre fácil
+    g -= cyl_z(0, 0, top - 0.6, top + 1, plug_d + 4) - Manifold.cylinder(
+        0.6, plug_d / 2, plug_d / 2 - 0.6, SEG).translate([0, 0, top - 0.6])
+    if keystone:
+        kw, kh = KEYSTONE
+        bw, bh = KEYSTONE_BODY
+        g -= box(-kw / 2, -kh / 2, -1, kw / 2, kh / 2, top + 1)
+        g -= box(-bw / 2, -bh / 2, WALL, bw / 2, bh / 2, top + 1)
+    else:
+        w, h = UTP_JACK[0] + 2 * UTP_JACK_FIT, UTP_JACK[1] + 2 * UTP_JACK_FIT
+        g -= box(-w / 2, -h / 2, -1, w / 2, h / 2, top + 1)
+    return g
+
+
 # ---------- bases para apoyar placas dentro de una caja estanca ----------
 # Bandeja con 4 esquinas en L (y apoyos al medio si se piden) que levantan la placa del piso y la traban
 # con una pestañita. La placa entra a presión desde arriba. Se atornilla a la caja (o se pega con cinta
@@ -326,5 +361,7 @@ if __name__ == "__main__":
     save(lid(TX, TY), "cajita-carpa-tapa.stl")
     save(relay6_base(), "base-reles-6.stl")
     save(esp32_base(), "base-esp32.stl")
+    save(utp_grommet(), "tapa-utp.stl")
+    save(utp_grommet(keystone=True), "tapa-utp-keystone.stl")
     if RELAY_LINK == "rj45":
         save(keystone_plate(), "placa-keystone.stl")
