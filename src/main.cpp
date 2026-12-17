@@ -10,7 +10,6 @@
 #include "relays.h"
 #include "sensors.h"
 #include "settings.h"
-#include "soil.h"
 #include "tank.h"
 #include "telegram.h"
 #include "web.h"
@@ -27,7 +26,6 @@ void setup() {
   clockBegin();
   historyBegin();
   sensorsBegin();
-  soilBegin();
   tankBegin();
 
   netBegin();
@@ -40,7 +38,6 @@ void loop() {
   netLoop();
   webLoop();
   sensorsLoop();
-  soilLoop();
   tankLoop();
   clockLoop();
   historyLoop();

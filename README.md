@@ -1,6 +1,6 @@
 # Cultivo-esp32
 
-Controlador para 2 carpas de cultivo con ESP32: **4 relés por carpa** (Luz, Extractor, Intractor y Riego, cada uno reasignable), sensores que se detectan solos en cada carpa (SHT40/SHT31 con VPD, CO₂, luz, humedad de suelo), reloj DS3231 de respaldo y panel web. La página tiene un selector Carpa 1 / Carpa 2 y cada carpa lleva su clima, horarios, alertas e historial.
+Controlador para 2 carpas de cultivo con ESP32: **4 relés por carpa** (Luz, Extractor, Intractor y Riego, cada uno reasignable), sensores que se detectan solos en cada carpa (SHT40/SHT31 con VPD, CO₂, luz), reloj DS3231 de respaldo y panel web. La página tiene un selector Carpa 1 / Carpa 2 y cada carpa lleva su clima, horarios, alertas e historial.
 
 Hay una versión de **8 relés por carpa** (16 en total, con un expansor PCF8574) para más adelante.
 
@@ -55,11 +55,7 @@ Con un ultrasónico JSN-SR04T en la tapa del tanque, la página muestra el % y l
 
 ## Sensores que se detectan solos
 
-Cada carpa tiene su propio bus I2C (cable RJ45 hasta una cajita en la carpa). El equipo detecta solo lo que enchufes, le pone nombre y muestra únicamente eso: hasta 2 SHT (Temp/Hum, se promedian para el VPD), un SCD40/41 (CO₂) y un BH1750 (luz). Pines, colores del cable y pull-ups en [docs/hardware.md](docs/hardware.md#sensores-de-cada-carpa-cable-rj45).
-
-## Humedad de suelo (opcional)
-
-Hasta 2 sensores capacitivos por carpa, directo a pines analógicos. Si hay alguno enchufado, la humedad aparece sola en Riego y queda en el historial; también se puede pedir un aviso por Telegram si la tierra baja de un %. El **control del riego por sensor de suelo** viene apagado, porque el riego lo manda el horario. Si lo prendés, cada riego puede **saltearse** si la maceta sigue mojada o dar **riegos extra** si se seca (con tope diario). Cableado en [docs/hardware.md](docs/hardware.md#humedad-de-suelo-opcional).
+Cada carpa tiene su propio bus I2C; los dos van por un solo cable de red, dos pares para cada carpa. El equipo detecta solo lo que enchufes, le pone nombre y muestra únicamente eso: hasta 2 SHT (Temp/Hum, se promedian para el VPD), un SCD40/41 (CO₂) y un BH1750 (luz). Pines, colores del cable y pull-ups en [docs/hardware.md](docs/hardware.md#sensores-de-cada-carpa-cable-rj45).
 
 ## Sin internet o sin router
 

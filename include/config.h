@@ -24,11 +24,6 @@ static const uint8_t RELAY_PINS[8] = {16, 17, 18, 19, 23, 25, 26, 27};
 #define PIN_I2C2_SDA 4
 #define PIN_I2C2_SCL 5
 #define I2C_FREQ 100000
-// Humedad de suelo (opcional): 2 sensores capacitivos analógicos por carpa, en pines ADC1
-// (los únicos que leen con el WiFi prendido). Cada entrada lleva una resistencia de 100k a GND
-// para que, sin sensor, lea 0 y el equipo sepa que no hay nada conectado.
-#define SOIL_SENSORS_MAX 2
-static const uint8_t SOIL_PINS[2][SOIL_SENSORS_MAX] = {{36, 39}, {32, 33}};
 
 // Nivel del tanque (opcional): ultrasónico JSN-SR04T por carpa. ECHO por divisor 1k/2k (sale a 5 V).
 static const uint8_t TANK_TRIG_PINS[NUM_TENTS] = {13, 14};
