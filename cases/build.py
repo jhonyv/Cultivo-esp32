@@ -221,38 +221,36 @@ def keystone_plate():
     return p
 
 
-# ---------- tapas para pasar una ficha UTP por un agujero redondo de la caja estanca ----------
-# Un tapón que entra en el agujero (un poco más chico) con un labio exterior que apoya en la pared.
-# Se pega con silicona por abajo del labio. Se imprime con el labio en la cama, sin soportes.
-#   tapa-utp.stl:          calado a la medida de la ficha (20 x 14,5 + juego); la ficha queda a presión
-#                          y se sella con silicona.
-#   tapa-utp-keystone.stl: calado de panel estándar para que un keystone RJ45 trabe solo (panel de 2 mm
-#                          con un hueco atrás para el cuerpo del keystone).
+# ---------- tapa para pasar una ficha UTP (keystone RJ45) por un agujero redondo de la caja estanca ----------
+# Un tapón que entra en el agujero (un poco más chico) con un labio exterior que apoya en la pared; se pega
+# con silicona abajo del labio. El frente de la ficha (14,5 x 16) pasa por el calado y la trabita, que está
+# 5,5 mm atrás del frente, engancha en la cara de adentro: por eso la tapa entera mide menos de 5,5 mm.
+# Se imprime con el labio en la cama, sin soportes. La ficha se mete desde adentro de la caja.
 GROMMET_HOLE = 27.5     # agujero de la caja
 GROMMET_FIT = 0.25      # juego por lado: el tapón queda de 27,0 mm
-GROMMET_PLUG_H = 2.5    # largo del tapón que entra en el agujero (más o menos el espesor de la pared)
 GROMMET_LIP_D = 34.0    # diámetro del labio exterior
 GROMMET_LIP_T = 2.0     # espesor del labio
-UTP_JACK = (14.5, 20.0)  # ficha medida: ancho x alto
-UTP_JACK_FIT = 0.15     # juego por lado del calado (subilo a 0,25 si no entra)
-KEYSTONE_BODY = (16.6, 22.0)  # hueco atrás del panel para el cuerpo y la traba del keystone
+UTP_FACE = (14.5, 16.0)  # frente de la ficha: ancho x alto. La traba (20 de alto) va sobre el lado de 16
+UTP_LATCH = 5.5         # distancia del frente de la ficha a la trabita
+UTP_FACE_FIT = 0.75     # juego por lado (la prueba anterior salió ~1 mm más chica de lo dibujado)
+UTP_CHAMFER = 0.5       # chaflán en los bordes del calado (saca la "pata de elefante" de la primera capa)
 
 
-def utp_grommet(keystone=False):
+def utp_grommet():
     plug_d = GROMMET_HOLE - 2 * GROMMET_FIT
-    top = GROMMET_LIP_T + GROMMET_PLUG_H
+    top = UTP_LATCH - 0.3   # espesor total: la traba tiene que pasar la cara de adentro
     g = cyl_z(0, 0, 0, GROMMET_LIP_T, GROMMET_LIP_D) + cyl_z(0, 0, 0, top, plug_d)
     # chaflán de 0,6 mm en la punta del tapón para que entre fácil
     g -= cyl_z(0, 0, top - 0.6, top + 1, plug_d + 4) - Manifold.cylinder(
         0.6, plug_d / 2, plug_d / 2 - 0.6, SEG).translate([0, 0, top - 0.6])
-    if keystone:
-        kw, kh = KEYSTONE
-        bw, bh = KEYSTONE_BODY
-        g -= box(-kw / 2, -kh / 2, -1, kw / 2, kh / 2, top + 1)
-        g -= box(-bw / 2, -bh / 2, WALL, bw / 2, bh / 2, top + 1)
-    else:
-        w, h = UTP_JACK[0] + 2 * UTP_JACK_FIT, UTP_JACK[1] + 2 * UTP_JACK_FIT
-        g -= box(-w / 2, -h / 2, -1, w / 2, h / 2, top + 1)
+    w, h = UTP_FACE[0] + 2 * UTP_FACE_FIT, UTP_FACE[1] + 2 * UTP_FACE_FIT
+    c = UTP_CHAMFER
+    g -= box(-w / 2, -h / 2, -1, w / 2, h / 2, top + 1)
+    wc, hc = w + 2 * c, h + 2 * c
+    g -= Manifold.extrude(CrossSection.square([wc, hc], center=True), c, scale_top=[w / wc, h / hc]
+                          ).translate([0, 0, -0.001])
+    g -= Manifold.extrude(CrossSection.square([w, h], center=True), c, scale_top=[wc / w, hc / h]
+                          ).translate([0, 0, top - c + 0.001])
     return g
 
 
@@ -362,6 +360,5 @@ if __name__ == "__main__":
     save(relay6_base(), "base-reles-6.stl")
     save(esp32_base(), "base-esp32.stl")
     save(utp_grommet(), "tapa-utp.stl")
-    save(utp_grommet(keystone=True), "tapa-utp-keystone.stl")
     if RELAY_LINK == "rj45":
         save(keystone_plate(), "placa-keystone.stl")
