@@ -8,7 +8,6 @@
 #include "relays.h"
 #include "sensors.h"
 #include "settings.h"
-#include "soil.h"
 #include "tank.h"
 
 static uint32_t restartAt = 0;
@@ -93,25 +92,6 @@ static void statusJson(JsonDocument& doc) {
         tk["liters"] = serialized(String(k.liters, 1));
       }
       tk["low"] = tankLow(t);
-    }
-    if (soilPresent(t) || settings.tents[t].soil.enabled) {
-      const SoilReading& s = soil(t);
-      JsonObject so = o["soil"].to<JsonObject>();
-      so["valid"] = s.valid;
-      so["control"] = settings.tents[t].soil.enabled;
-      if (s.valid) {
-        so["percent"] = serialized(String(s.percent, 0));
-        so["raw"] = s.raw;
-      }
-      // Solo los sensores enchufados.
-      JsonArray ch = so["sensors"].to<JsonArray>();
-      for (uint8_t k = 0; k < SOIL_SENSORS_MAX; k++) {
-        if (!s.chValid[k]) continue;
-        JsonObject c = ch.add<JsonObject>();
-        c["n"] = k + 1;
-        c["percent"] = serialized(String(s.chPercent[k], 0));
-        c["raw"] = s.chRaw[k];
-      }
     }
   }
 

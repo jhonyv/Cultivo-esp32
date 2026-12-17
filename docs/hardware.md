@@ -25,9 +25,9 @@ Hay un **mapa de conexión** con dibujo y las cajas para imprimir en [`cases/`](
 | 4 | **Cable Cat6 con fichas** | 2 a las cajitas de sensores y 2 a las cajas de potencia (hasta ~3 m). |
 | 2 | Térmica (y diferencial de 30 mA si no hay uno en el tablero) | Una por caja de potencia. |
 | 8 | Tomas para riel DIN | 4 por caja de potencia. |
-| — | Placas perforadas, JST XH, resistencias de 100 kΩ, capacitor de 470 µF, tornillos | Detalle en el mapa de conexión. |
+| — | Placas perforadas, JST XH, capacitor de 470 µF, tornillos | Detalle en el mapa de conexión. |
 
-Por carpa, opcionales y detectados solos: un segundo SHT, un **SCD40/SCD41** (CO₂), un **BH1750** (luz) y hasta 2 **sensores capacitivos de humedad de suelo v1.2/v2.0** con una resistencia de **100 kΩ** cada uno. Ver [Sensores de cada carpa](#sensores-de-cada-carpa-cable-rj45).
+Por carpa, opcionales y detectados solos: un segundo SHT, un **SCD40/SCD41** (CO₂), un **BH1750** (luz) Ver [Sensores de cada carpa](#sensores-de-cada-carpa-cable-rj45).
 
 Opcional para más adelante: humidificador ultrasónico, deshumidificador, sensor de nivel del tanque.
 
@@ -41,13 +41,11 @@ Opcional para más adelante: humidificador ultrasónico, deshumidificador, senso
 | I2C SCL (sensores carpa 1 + DS3231) | 22 | Bus principal |
 | I2C2 SDA (sensores carpa 2) | 4 | Segundo bus |
 | I2C2 SCL (sensores carpa 2) | 5 | Segundo bus |
-| Suelo carpa 1, sensores 1 y 2 | 36 (VP) y 39 (VN) | Analógicos, opcionales |
-| Suelo carpa 2, sensores 1 y 2 | 32 y 33 | Analógicos, opcionales |
 | Tanque TRIG / ECHO | 13, 14 / 34, 35 | Opcional, ver abajo |
 | Botón reset WiFi | 0 (BOOT) | Mantener 5 s con el equipo encendido borra la red guardada |
 | LED de estado | 2 (LED de la placa) | Fijo = conectado, parpadea = modo AP |
 
-Los relés están en pines que **no son de arranque (strapping)** ni de flash, para que no hagan clic al encender y el ESP32 bootee siempre. El GPIO5 sí es de arranque, pero en el bus I2C queda en alto por la pull-up, que es justo lo que necesita para bootear. Los sensores de suelo van en pines del ADC1 (32 a 39), los únicos analógicos que leen con el WiFi prendido.
+Los relés están en pines que **no son de arranque (strapping)** ni de flash, para que no hagan clic al encender y el ESP32 bootee siempre. El GPIO5 sí es de arranque, pero en el bus I2C queda en alto por la pull-up, que es justo lo que necesita para bootear.
 
 Los nombres y funciones son los de fábrica: en Ajustes > Relés cada uno se renombra, se le cambia la función (luz, extractor, riego, humidificador, aire, genérico…) o se pasa a la otra carpa, sin tocar cables.
 
@@ -79,7 +77,7 @@ Caja de potencia de cada carpa (jumper JD-VCC sacado):
 ```
 
 - El optoacoplador se prende con VCC e IN, que vienen los dos del ESP32, y las bobinas con la fuente de 5 V de la caja. Así **los 220 V y el ruido de las bobinas quedan aislados** del ESP32. Por eso los GND del cable no se conectan al módulo (quedan sueltos y aislados en esa punta): sirven de blindaje para las señales.
-- El 3,3 V y los GND están en los mismos pines que en el cable de sensores: si se cruzan los cables por error no hay cortocircuito. Igual rotulá las puntas.
+- El cable de sensores usa otro orden de hilos: rotulá las fichas para no cruzarlos.
 - Los módulos de relé típicos son **activos en bajo** (IN a GND = relé activado). El firmware viene configurado así; si el tuyo es activo en alto se cambia en Ajustes > Equipo.
 - **Probalo en la mesa antes de armar.** Algunos módulos traen el LED indicador en serie con el optoacoplador y con 3,3 V en VCC enganchan justo. Si un relé no engancha firme, usá un módulo con jumper de disparo alto/bajo ("high/low level trigger"): se alimenta con la fuente de 5 V (DC+ y DC−), los GND del cable van a DC−, IN igual que arriba, y se elige la polaridad en Ajustes.
 
@@ -117,21 +115,23 @@ Cada módulo de 8: VCC ── 3V3, JD-VCC ── 5 V (jumper sacado)
 
 ## Sensores de cada carpa (cable RJ45)
 
-Cada carpa tiene **su propio bus I2C** y su cable de red (Cat5e/Cat6, hasta ~3 m) desde la caja del ESP32 hasta una cajita adentro de la carpa. En la cajita hay fichas JST en paralelo para enchufar los sensores, con cables cortos (30-50 cm).
+Cada carpa tiene **su propio bus I2C**, pero los dos van por **un solo cable de red** (Cat5e/Cat6, hasta ~3 m): dos pares para cada carpa. Del lado de las carpas el cable se abre y cada mitad va al sensor de su carpa.
 
-| Par del Cat6 (T568B) | Hilo de color | Hilo blanco |
-|---|---|---|
-| 1 (naranja) | SDA | GND |
-| 2 (verde) | SCL | GND |
-| 3 (azul) | 3,3 V | GND |
-| 4 (marrón) | Suelo 1 | Suelo 2 |
-
-| Carpa | SDA | SCL | Suelo 1 | Suelo 2 |
+| Pin (T568B) | Hilo | Carpa | Señal | En el ESP32 |
 |---|---|---|---|---|
-| 1 | GPIO21 | GPIO22 | GPIO36 (VP) | GPIO39 (VN) |
-| 2 | GPIO4 | GPIO5 | GPIO32 | GPIO33 |
+| 1 | blanco-naranja | 1 | GND | GND |
+| 2 | naranja | 1 | SDA | GPIO21 |
+| 7 | blanco-marrón | 1 | 3,3 V | 3V3 |
+| 8 | marrón | 1 | SCL | GPIO22 |
+| 3 | blanco-verde | 2 | GND | GND |
+| 6 | verde | 2 | SDA | GPIO4 |
+| 5 | blanco-azul | 2 | 3,3 V | 3V3 |
+| 4 | azul | 2 | SCL | GPIO5 |
 
-Los tres GND se unen en las dos puntas. Cada señal viaja trenzada con un GND, así no le entra ruido de los coolers.
+- Fácil de acordar: **los hilos de color son las señales y los blancos la alimentación**. Carpa 1 = pares naranja y marrón, carpa 2 = pares verde y azul.
+- Cada señal viaja trenzada con GND o con 3,3 V, así no le entra ruido de los coolers.
+- En el SHT: VIN al blanco de 3,3 V, GND al blanco de GND, SCL y SDA a sus colores.
+- Si más adelante sumás un sensor más por carpa (un segundo SHT, CO₂ o luz), va en paralelo con los mismos 4 hilos.
 
 **Detección automática.** Cada 30 s el equipo revisa qué hay en el bus de cada carpa y muestra solo lo que encuentra, con nombre puesto:
 
@@ -146,27 +146,6 @@ Los tres GND se unen en las dos puntas. Cada señal viaja trenzada con un GND, a
 - Si desenchufás un sensor, a los pocos segundos desaparece del panel. Si lo enchufás, aparece solo en menos de 30 s.
 
 **Resistencias pull-up.** En I2C las líneas SDA y SCL las sube a 3,3 V una resistencia (pull-up) y los sensores solo las bajan. Casi todos los módulos traen la suya de 4,7 kΩ o 10 kΩ, y quedan en paralelo. Con hasta 3 o 4 módulos en el mismo bus sigue dentro de lo que banca el I2C, y con el cable largo hasta ayuda: **no hace falta sacar ni agregar nada**. Si alguna vez ves lecturas que saltan, primero bajá la velocidad del bus (`I2C_FREQ` en `include/config.h`); si sigue, sacá la resistencia de los módulos que estén más lejos (cortando el puente que dice PU, o las dos resistencias marcadas 472 o 103 al lado de SDA/SCL).
-
-## Humedad de suelo (opcional)
-
-Sensores **capacitivos** v1.2/v2.0, hasta 2 por carpa, por el par 4 del cable de esa carpa. Se alimentan del mismo 3,3 V y GND que los sensores I2C.
-
-```
-Sensor capacitivo: VCC ── 3,3 V   GND ── GND   AOUT ── Suelo 1 (o Suelo 2)
-
-En la caja del ESP32, en cada entrada de suelo:
-GPIO36/39/32/33 ──┬── hilo del sensor
-                  └── 100 kΩ ── GND
-```
-
-- La resistencia de 100 kΩ a GND es para la **detección automática**: sin sensor el pin lee 0 y el panel no muestra nada. Con sensor, la tarjeta de humedad de suelo aparece sola en Riego.
-- Alimentalos con **3,3 V**, no con 5 V: así la salida nunca pasa de lo que lee el ESP32.
-- Usá sensores **capacitivos**, no los resistivos de dos patitas: esos se corroen en semanas. Protegé la plaquita de arriba con termocontraíble o silicona y enterralos solo hasta la rayita.
-- Hasta 5 o 6 m de cable andan bien; el equipo promedia 16 lecturas por vez. **Calibralos ya instalados**, con todo el cable puesto (Riego > Humedad de suelo > Calibrar).
-- La humedad de suelo queda siempre en el historial. **Control del riego por sensor de suelo** viene apagado: el riego lo manda el horario. Prendido, en cada relé de riego se elige:
-  - **Saltear** un riego programado si la tierra está arriba de un %.
-  - **Regar extra** si baja de un %: solo en Auto, con luces prendidas, al menos 1 h entre riegos extra y con un tope por día.
-- **Avisar por Telegram si baja de X %** funciona aunque el control esté apagado.
 
 ## Nivel del tanque (opcional)
 

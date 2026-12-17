@@ -45,14 +45,6 @@ struct FanWindow {
   bool enabled;
 };
 
-// Riego según humedad de suelo (0 = opción apagada). Solo actúa si la carpa tiene lectura de suelo.
-struct IrrigationSoil {
-  uint8_t skipAbove;  // % : saltear un riego programado si la tierra está por encima
-  uint8_t waterBelow; // % : regar fuera de horario si baja de esto (solo con luces prendidas)
-  uint16_t durSec;    // duración de ese riego extra
-  uint8_t maxPerDay;  // tope de riegos extra por día
-};
-
 // Datos de la bomba y las macetas que usa la página para armar el plan de riego por etapa.
 struct IrrigationPlan {
   uint16_t flowMlMin;  // caudal total de la bomba (ml/min), 0 = sin calibrar
@@ -68,7 +60,6 @@ struct RelayConfig {
   LightSchedule light;  // usado si type == Light
   uint8_t eventCount;   // usado si type == Irrigation
   IrrigationEvent events[MAX_IRRIGATION_EVENTS];
-  IrrigationSoil soil;  // usado si type == Irrigation y la carpa tiene sensores de suelo
   IrrigationPlan plan;
   FanMode fanMode;      // usados si type == FanIn/FanOut
   uint8_t fanWindowCount;
@@ -86,14 +77,6 @@ struct ClimateConfig {
   uint16_t ventOnMin, ventEveryMin;  // renovación de aire: extractor X min cada Y min (0 = desactivado)
 };
 
-// Sensores capacitivos de suelo (opcional). Calibración en mV del pin analógico.
-struct SoilConfig {
-  bool enabled;  // "Control por sensor de suelo": saltear riegos / riego extra. La lectura se muestra igual.
-  uint16_t dry;  // mV al aire (0 %)
-  uint16_t wet;  // mV en un vaso de agua (100 %)
-  uint8_t alertBelow;  // aviso por Telegram si el promedio baja de este % (0 = sin aviso)
-};
-
 // Tanque de riego con sensor ultrasónico en la tapa (opcional).
 struct TankConfig {
   bool enabled;
@@ -108,7 +91,6 @@ struct TentConfig {
   char name[24];
   bool enabled;
   ClimateConfig climate;
-  SoilConfig soil;
   TankConfig tank;
 };
 
